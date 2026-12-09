@@ -3,25 +3,21 @@ set -euo pipefail
 
 overlay=${1:?overlay kustomization file}
 output=${2:?output file}
-repository=VINIClUS/limnopulse
+clone=${LIMNOPULSE_CLONE:?LIMNOPULSE_CLONE}
 roles_path=ops/workers/roles.yaml
 workload_pattern='^[[:space:]]+workload:'
-
-fetch_roles() {
-  gh api -H 'Accept: application/vnd.github.raw+json' "repos/$repository/contents/$roles_path?ref=$1" > "$output"
-}
 
 tag=$("$(dirname "$0")/promoted-tag.sh" "$overlay")
 sha=${tag#main-}
 
-fetch_roles "$sha"
+git -C "$clone" show "$sha:$roles_path" > "$output"
 if grep -Eq "$workload_pattern" "$output"; then
   echo "roles.yaml taken at the promoted commit $sha"
   exit 0
 fi
 
 echo "roles.yaml at the promoted commit $sha has no workload blocks; falling back to main"
-fetch_roles main
+git -C "$clone" show "origin/main:$roles_path" > "$output"
 if grep -Eq "$workload_pattern" "$output"; then
   echo "roles.yaml taken from main"
 else

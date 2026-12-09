@@ -16,7 +16,6 @@ jobs:
   promotion:
     runs-on: ubuntu-24.04
     env:
-      GH_TOKEN: ${{ secrets.LIMNOPULSE_READ_TOKEN }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       ROLLBACK: ${{ contains(github.event.pull_request.labels.*.name, 'rollback') }}
@@ -36,9 +35,11 @@ jobs:
       - name: Install tools
         if: steps.overlay.outputs.changed == 'true'
         run: scripts/install-tools.sh "$HOME/.local/bin"
-      - name: Require the limnopulse read token
+      - name: Clone limnopulse
         if: steps.overlay.outputs.changed == 'true'
-        run: scripts/require-read-token.sh
+        env:
+          LIMNOPULSE_DEPLOY_KEY: ${{ secrets.LIMNOPULSE_DEPLOY_KEY }}
+        run: scripts/setup-limnopulse-clone.sh "$RUNNER_TEMP/limnopulse"
       - name: One tag for the five images
         id: tags
         if: steps.overlay.outputs.changed == 'true'
@@ -58,14 +59,8 @@ jobs:
       - name: Enforce the rollback floor
         if: steps.overlay.outputs.changed == 'true' && steps.tags.outputs.main_sha != '' && env.ROLLBACK == 'true'
         run: |
-          for side in main pull_request; do
-            case $side in
-              main) sha=${{ steps.tags.outputs.main_sha }} ;;
-              pull_request) sha=${{ steps.tags.outputs.pull_request_sha }} ;;
-            esac
-            gh api -H 'Accept: application/vnd.github.raw+json' \
-              "repos/VINIClUS/limnopulse/contents/ops/workers/roles.yaml?ref=$sha" > "$RUNNER_TEMP/roles-$side.yaml"
-          done
+          git -C "$LIMNOPULSE_CLONE" show "${{ steps.tags.outputs.main_sha }}:ops/workers/roles.yaml" > "$RUNNER_TEMP/roles-main.yaml"
+          git -C "$LIMNOPULSE_CLONE" show "${{ steps.tags.outputs.pull_request_sha }}:ops/workers/roles.yaml" > "$RUNNER_TEMP/roles-pull_request.yaml"
           scripts/check-rollback-floor.sh "$RUNNER_TEMP/roles-main.yaml" "$RUNNER_TEMP/roles-pull_request.yaml"
       - name: Verify the image signatures
         if: steps.overlay.outputs.changed == 'true'
