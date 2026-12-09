@@ -1,0 +1,51 @@
+name: verify
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CRD_CATALOG_COMMIT: e77573f8bd91a04b640a8547b5815a326a1de875
+  KUBERNETES_VERSION: 1.35.0
+
+jobs:
+  yamllint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: python3 -m pip install --user yamllint==1.38.0
+      - run: python3 -m yamllint --strict .
+
+  policy-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/install-tools.sh "$HOME/.local/bin"
+      - run: conftest verify --policy policy
+
+  manifests:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/install-tools.sh "$HOME/.local/bin"
+      - name: Render the production overlay
+        run: kustomize build apps/limnopulse/overlays/production > "$RUNNER_TEMP/rendered.yaml"
+      - name: Validate against Kubernetes and CRD schemas
+        run: >-
+          kubeconform -strict -summary -kubernetes-version "$KUBERNETES_VERSION"
+          -schema-location default
+          -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/$CRD_CATALOG_COMMIT/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
+          "$RUNNER_TEMP/rendered.yaml"
+      - name: Fetch roles.yaml for the promoted commit
+        run: scripts/fetch-roles.sh apps/limnopulse/overlays/production/kustomization.yaml "$RUNNER_TEMP/roles.yaml"
+      - name: Check the policies
+        run: >-
+          conftest test --combine --policy policy --data "$RUNNER_TEMP/roles.yaml"
+          "$RUNNER_TEMP/rendered.yaml" apps/limnopulse/overlays/production/kustomization.yaml

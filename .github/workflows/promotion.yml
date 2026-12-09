@@ -1,0 +1,82 @@
+name: promotion
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  OVERLAY: apps/limnopulse/overlays/production/kustomization.yaml
+
+jobs:
+  promotion:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      ROLLBACK: ${{ contains(github.event.pull_request.labels.*.name, 'rollback') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Detect an overlay change
+        id: overlay
+        run: |
+          if git diff --quiet "$BASE_SHA...$HEAD_SHA" -- "$OVERLAY"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "the overlay is untouched; nothing to check"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install tools
+        if: steps.overlay.outputs.changed == 'true'
+        run: scripts/install-tools.sh "$HOME/.local/bin"
+      - name: One tag for the five images
+        id: tags
+        if: steps.overlay.outputs.changed == 'true'
+        run: |
+          pull_request_tag=$(scripts/promoted-tag.sh "$OVERLAY")
+          echo "pull_request_sha=${pull_request_tag#main-}" >> "$GITHUB_OUTPUT"
+          if git cat-file -e "$BASE_SHA:$OVERLAY" 2> /dev/null; then
+            git show "$BASE_SHA:$OVERLAY" > "$RUNNER_TEMP/main-overlay.yaml"
+            main_tag=$(scripts/promoted-tag.sh "$RUNNER_TEMP/main-overlay.yaml")
+            echo "main_sha=${main_tag#main-}" >> "$GITHUB_OUTPUT"
+          else
+            echo "main has no overlay yet; skipping the comparison against main"
+          fi
+      - name: Refuse downgrades
+        if: steps.overlay.outputs.changed == 'true' && steps.tags.outputs.main_sha != ''
+        run: scripts/check-anti-downgrade.sh "${{ steps.tags.outputs.main_sha }}" "${{ steps.tags.outputs.pull_request_sha }}" "$ROLLBACK"
+      - name: Enforce the rollback floor
+        if: steps.overlay.outputs.changed == 'true' && steps.tags.outputs.main_sha != '' && env.ROLLBACK == 'true'
+        run: |
+          for side in main pull_request; do
+            case $side in
+              main) sha=${{ steps.tags.outputs.main_sha }} ;;
+              pull_request) sha=${{ steps.tags.outputs.pull_request_sha }} ;;
+            esac
+            gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/VINIClUS/limnopulse/contents/ops/workers/roles.yaml?ref=$sha" > "$RUNNER_TEMP/roles-$side.yaml"
+          done
+          scripts/check-rollback-floor.sh "$RUNNER_TEMP/roles-main.yaml" "$RUNNER_TEMP/roles-pull_request.yaml"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        if: steps.overlay.outputs.changed == 'true'
+        with:
+          cosign-release: v2.6.6
+      - name: Verify the image signatures
+        if: steps.overlay.outputs.changed == 'true'
+        run: |
+          if [ ! -f cosign.pub ]; then
+            echo "::error::cosign.pub is missing: export the public key of the AWS KMS signing key and commit it as cosign.pub"
+            exit 1
+          fi
+          tag=main-${{ steps.tags.outputs.pull_request_sha }}
+          for name in api frontend ingress python-workers go-workers; do
+            cosign verify --key cosign.pub --insecure-ignore-tlog=true "ghcr.io/viniclus/limnopulse/$name:$tag" > /dev/null
+            echo "signature verified for $name:$tag"
+          done
