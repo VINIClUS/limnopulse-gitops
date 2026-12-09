@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: limnopulse
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: limnopulse
+    includeSelectors: false
+    includeTemplates: true
+resources:
+  - alert-evaluator.yaml
+  - api.yaml
+  - aws-iot-provisioning.yaml
+  - email-worker.yaml
+  - external-secrets.yaml
+  - influxdb.yaml
+  - ingress.yaml
+  - network-policies.yaml
+  - notification-relay.yaml
+  - redis.yaml
+  - routes.yaml
+  - ses-feedback-worker.yaml
+  - telegram-worker.yaml
+  - telemetry-ingest.yaml
+  - web.yaml
+  - worker-monitor.yaml
+configMapGenerator:
+  - name: limnopulse-settings
+    literals:
+      - APP_ENV=prod
+      - AWS_REGION=us-east-2
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_ORG=limnopulse
+      - INFLUXDB_BUCKET_RAW=limnopulse_raw
