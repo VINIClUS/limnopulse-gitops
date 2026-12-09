@@ -4,15 +4,15 @@ resources:
 - ../../base
 images:
 - name: ghcr.io/viniclus/limnopulse/api
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  newTag: main-cb773ddbc04cebb961574f3c221140f8c0311852
 - name: ghcr.io/viniclus/limnopulse/frontend
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  newTag: main-cb773ddbc04cebb961574f3c221140f8c0311852
 - name: ghcr.io/viniclus/limnopulse/ingress
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  newTag: main-cb773ddbc04cebb961574f3c221140f8c0311852
 - name: ghcr.io/viniclus/limnopulse/python-workers
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  newTag: main-cb773ddbc04cebb961574f3c221140f8c0311852
 - name: ghcr.io/viniclus/limnopulse/go-workers
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  newTag: main-cb773ddbc04cebb961574f3c221140f8c0311852
 replicas:
 - name: api
   count: 1
