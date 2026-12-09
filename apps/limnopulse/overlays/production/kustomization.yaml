@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+images:
+- name: ghcr.io/viniclus/limnopulse/api
+  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+- name: ghcr.io/viniclus/limnopulse/frontend
+  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+- name: ghcr.io/viniclus/limnopulse/ingress
+  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+- name: ghcr.io/viniclus/limnopulse/python-workers
+  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+- name: ghcr.io/viniclus/limnopulse/go-workers
+  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+replicas:
+- name: api
+  count: 1
+- name: web
+  count: 1
+- name: ingress
+  count: 1
+- name: telemetry-ingest
+  count: 0
+- name: aws-iot-provisioning
+  count: 0
+- name: email-worker
+  count: 0
+- name: ses-feedback-worker
+  count: 0
+- name: telegram-worker
+  count: 0
+- name: redis
+  count: 1
+- name: influxdb
+  count: 1
+patches:
+- target:
+    kind: CronJob
+    name: alert-evaluator
+  patch: "- op: replace\n  path: /spec/suspend\n  value: true\n"
+- target:
+    kind: CronJob
+    name: notification-relay
+  patch: "- op: replace\n  path: /spec/suspend\n  value: true\n"
+- target:
+    kind: CronJob
+    name: worker-monitor
+  patch: "- op: replace\n  path: /spec/suspend\n  value: true\n"
