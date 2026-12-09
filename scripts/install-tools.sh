@@ -25,3 +25,17 @@ install_tool kubeconform \
 install_tool conftest \
   "https://github.com/open-policy-agent/conftest/releases/download/v0.71.1/conftest_0.71.1_Linux_x86_64.tar.gz" \
   c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985 conftest
+
+install_binary() {
+  local name=$1 url=$2 checksum=$3
+  local work
+  work=$(mktemp -d)
+  curl --fail --silent --show-error --location --output "$work/$name" "$url"
+  echo "$checksum  $work/$name" | sha256sum --check --quiet
+  install -m 0755 "$work/$name" "$bin_dir/$name"
+  rm -rf "$work"
+}
+
+install_binary cosign \
+  "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64" \
+  318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6

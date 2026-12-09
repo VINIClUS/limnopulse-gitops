@@ -31,7 +31,7 @@ jobs:
   manifests:
     runs-on: ubuntu-24.04
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.LIMNOPULSE_READ_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - run: scripts/install-tools.sh "$HOME/.local/bin"
@@ -43,6 +43,8 @@ jobs:
           -schema-location default
           -schema-location "https://raw.githubusercontent.com/datreeio/CRDs-catalog/$CRD_CATALOG_COMMIT/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
           "$RUNNER_TEMP/rendered.yaml"
+      - name: Require the limnopulse read token
+        run: scripts/require-read-token.sh
       - name: Fetch roles.yaml for the promoted commit
         run: scripts/fetch-roles.sh apps/limnopulse/overlays/production/kustomization.yaml "$RUNNER_TEMP/roles.yaml"
       - name: Check the policies

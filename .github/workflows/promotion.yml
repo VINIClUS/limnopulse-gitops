@@ -16,7 +16,7 @@ jobs:
   promotion:
     runs-on: ubuntu-24.04
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.LIMNOPULSE_READ_TOKEN }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       ROLLBACK: ${{ contains(github.event.pull_request.labels.*.name, 'rollback') }}
@@ -36,6 +36,9 @@ jobs:
       - name: Install tools
         if: steps.overlay.outputs.changed == 'true'
         run: scripts/install-tools.sh "$HOME/.local/bin"
+      - name: Require the limnopulse read token
+        if: steps.overlay.outputs.changed == 'true'
+        run: scripts/require-read-token.sh
       - name: One tag for the five images
         id: tags
         if: steps.overlay.outputs.changed == 'true'
@@ -64,10 +67,6 @@ jobs:
               "repos/VINIClUS/limnopulse/contents/ops/workers/roles.yaml?ref=$sha" > "$RUNNER_TEMP/roles-$side.yaml"
           done
           scripts/check-rollback-floor.sh "$RUNNER_TEMP/roles-main.yaml" "$RUNNER_TEMP/roles-pull_request.yaml"
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
-        if: steps.overlay.outputs.changed == 'true'
-        with:
-          cosign-release: v2.6.6
       - name: Verify the image signatures
         if: steps.overlay.outputs.changed == 'true'
         run: |
