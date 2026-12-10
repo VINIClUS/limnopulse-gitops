@@ -38,3 +38,31 @@ limnopulse_tags := {image_tag(container.image) |
 	some container in all_containers(resource)
 	is_limnopulse_image(container.image)
 }
+
+digest_pattern := `^sha256:[0-9a-f]{64}$`
+
+tag_only_exception_tag := "main-dffad4181037bab6490ab846a210f838dddcb466"
+
+tag_only_exception_name := "ghcr.io/viniclus/limnopulse/go-workers"
+
+image_repository(image) := concat("/", array.concat(array.slice(parts, 0, count(parts) - 1), [split(parts[count(parts) - 1], ":")[0]])) if {
+	parts := split(image_digest_free(image), "/")
+}
+
+image_digest(image) := split(image, "@")[1] if image_has_digest(image)
+
+overlay_digests[sprintf("%s", [image.name])] := image.digest if {
+	some kustomization in kustomizations
+	some image in object.get(kustomization, "images", [])
+	image.digest
+}
+
+tag_only_exception(image) if {
+	image_repository(image) == tag_only_exception_name
+	image_tag(image) == tag_only_exception_tag
+}
+
+overlay_tag_only_exception(image) if {
+	image.name == tag_only_exception_name
+	image.newTag == tag_only_exception_tag
+}

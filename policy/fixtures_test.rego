@@ -4,11 +4,15 @@ sha := "0123456789abcdef0123456789abcdef01234567"
 
 other_sha := "89abcdef0123456789abcdef0123456789abcdef"
 
-go_image := sprintf("ghcr.io/viniclus/limnopulse/go-workers:main-%s", [sha])
+digest_of(name) := sprintf("sha256:%s", [substring(crypto.sha256(name), 0, 64)])
 
-python_image := sprintf("ghcr.io/viniclus/limnopulse/python-workers:main-%s", [sha])
+pinned_image(name) := sprintf("ghcr.io/viniclus/limnopulse/%s:main-%s@%s", [name, sha, digest_of(name)])
 
-api_image := sprintf("ghcr.io/viniclus/limnopulse/api:main-%s", [sha])
+go_image := pinned_image("go-workers")
+
+python_image := pinned_image("python-workers")
+
+api_image := pinned_image("api")
 
 redis_image := "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
 
@@ -82,7 +86,7 @@ default_deny := {
 	"spec": {"podSelector": {}, "policyTypes": ["Ingress", "Egress"]},
 }
 
-overlay_images(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag} |
+overlay_images(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag, "digest": digest_of(name)} |
 	some name in ["api", "frontend", "ingress", "python-workers", "go-workers"]
 ]
 
@@ -120,6 +124,16 @@ telemetry_ingest := make_deployment(
 
 redis := make_deployment("redis", make_container("redis", redis_image, ["redis-server"]), 30, "Recreate")
 
+external_secret(name, path) := {
+	"kind": "ExternalSecret",
+	"metadata": {"name": name},
+	"spec": {
+		"secretStoreRef": {"kind": "ClusterSecretStore", "name": "aws-ssm-runtime"},
+		"target": {"name": name},
+		"dataFrom": [{"find": {"path": path}}],
+	},
+}
+
 good_documents := [
 	default_deny,
 	alert_evaluator,
@@ -131,7 +145,10 @@ good_documents := [
 	make_service("api", "ClusterIP"),
 	make_ingress("limnopulse.com", "api"),
 	make_overlay(overlay_images(sprintf("main-%s", [sha]))),
+	external_secret("api-env", "/limnopulse/cloud/api/env/"),
 ]
+
+external_secret_index := 10
 
 good_input := wrap(good_documents)
 
@@ -193,3 +210,24 @@ overlay_index := 9
 redis_with(patch) := make_deployment("redis", object.union(make_container("redis", redis_image, ["redis-server"]), patch), 30, "Recreate")
 
 redis_without(path) := make_deployment("redis", json.remove(make_container("redis", redis_image, ["redis-server"]), [path]), 30, "Recreate")
+
+image_names := ["api", "frontend", "ingress", "python-workers", "go-workers"]
+
+overlay_images_without_digest(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag} |
+	some name in image_names
+]
+
+overlay_images_with_digest(tag, digest) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag, "digest": digest} |
+	some name in image_names
+]
+
+exception_tag := "main-dffad4181037bab6490ab846a210f838dddcb466"
+
+exception_overlay_images := [entry |
+	some name in image_names
+	entry := exception_entry(name)
+]
+
+exception_entry(name) := {"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": exception_tag} if name == "go-workers"
+
+exception_entry(name) := {"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": exception_tag, "digest": digest_of(name)} if name != "go-workers"

@@ -268,3 +268,105 @@ test_worker_monitor_with_service_account_allowed if {
 	])
 	no_violations with input as with_document(alert_evaluator_index, patched)
 }
+
+test_unpinned_limnopulse_image_denied if {
+	document := make_deployment("api", make_container("api", sprintf("ghcr.io/viniclus/limnopulse/api:main-%s", [sha]), ["x"]), 30, "RollingUpdate")
+	some message in deny with input as with_document(redis_index, document)
+	contains(message, "pinned by digest")
+}
+
+test_tag_only_exception_allows_go_workers_at_the_live_tag if {
+	document := make_deployment("worker", make_container("worker", sprintf("ghcr.io/viniclus/limnopulse/go-workers:%s", [exception_tag]), ["x"]), 30, "RollingUpdate")
+	denied := deny with input as wrap([default_deny, document, make_overlay(exception_overlay_images)])
+	not some_message_contains(denied, "pinned by digest")
+	not some_message_contains(denied, "must set a sha256 digest")
+}
+
+test_tag_only_exception_does_not_apply_to_other_tags if {
+	document := make_deployment("worker", make_container("worker", sprintf("ghcr.io/viniclus/limnopulse/go-workers:main-%s", [sha]), ["x"]), 30, "RollingUpdate")
+	some message in deny with input as with_document(redis_index, document)
+	contains(message, "pinned by digest")
+}
+
+test_tag_only_exception_does_not_apply_to_other_images if {
+	document := make_deployment("api", make_container("api", "ghcr.io/viniclus/limnopulse/api:main-dffad4181037bab6490ab846a210f838dddcb466", ["x"]), 30, "RollingUpdate")
+	some message in deny with input as with_document(redis_index, document)
+	contains(message, "pinned by digest")
+}
+
+test_rendered_digest_differing_from_overlay_denied if {
+	other := "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+	document := make_deployment("api", make_container("api", sprintf("ghcr.io/viniclus/limnopulse/api:main-%s@%s", [sha, other]), ["x"]), 30, "RollingUpdate")
+	some message in deny with input as with_document(redis_index, document)
+	contains(message, "does not match the overlay digest")
+}
+
+test_overlay_without_digest_denied if {
+	images := overlay_images_without_digest(sprintf("main-%s", [sha]))
+	some message in deny with input as with_document(overlay_index, make_overlay(images))
+	contains(message, "sha256 digest")
+}
+
+test_overlay_malformed_digest_denied if {
+	images := overlay_images_with_digest(sprintf("main-%s", [sha]), "sha256:1111")
+	some message in deny with input as with_document(overlay_index, make_overlay(images))
+	contains(message, "sha256 digest")
+}
+
+test_overlay_new_name_denied if {
+	images := json.patch(overlay_images(sprintf("main-%s", [sha])), [{"op": "add", "path": "/0/newName", "value": "evil.example/api"}])
+	some message in deny with input as with_document(overlay_index, make_overlay(images))
+	contains(message, "newName")
+}
+
+test_external_secret_on_build_path_denied if {
+	document := external_secret("api-env", "/limnopulse/cloud/build/")
+	some message in deny with input as with_document(external_secret_index, document)
+	contains(message, "must find under exactly /limnopulse/cloud/api/env/")
+}
+
+test_external_secret_on_bootstrap_path_denied if {
+	document := external_secret("api-env", "/limnopulse/cloud/bootstrap/")
+	some message in deny with input as with_document(external_secret_index, document)
+	contains(message, "must find under exactly")
+}
+
+test_external_secret_on_another_workloads_path_denied if {
+	document := external_secret("api-env", "/limnopulse/cloud/ingress/env/")
+	some message in deny with input as with_document(external_secret_index, document)
+	contains(message, "must find under exactly")
+}
+
+test_external_secret_without_trailing_slash_denied if {
+	document := external_secret("api-env", "/limnopulse/cloud/api/env")
+	some message in deny with input as with_document(external_secret_index, document)
+	contains(message, "must find under exactly")
+}
+
+test_external_secret_credentials_path_allowed if {
+	document := external_secret("telegram-worker-credentials", "/limnopulse/cloud/telegram-worker/credentials/")
+	no_violations with input as with_document(external_secret_index, document)
+}
+
+test_external_secret_on_the_old_store_denied if {
+	document := json.patch(external_secret("api-env", "/limnopulse/cloud/api/env/"), [{"op": "replace", "path": "/spec/secretStoreRef/name", "value": "aws-ssm"}])
+	some message in deny with input as with_document(external_secret_index, document)
+	contains(message, "aws-ssm-runtime")
+}
+
+test_external_secret_with_remote_reference_denied if {
+	document := json.patch(external_secret("api-env", "/limnopulse/cloud/api/env/"), [{"op": "add", "path": "/spec/data", "value": [{"secretKey": "x", "remoteRef": {"key": "/limnopulse/cloud/build/GHCR_TOKEN"}}]}])
+	some message in deny with input as with_document(external_secret_index, document)
+	contains(message, "data remote references")
+}
+
+test_external_secret_with_foreign_name_denied if {
+	document := external_secret("signer", "/limnopulse/cloud/build/")
+	some message in deny with input as with_document(external_secret_index, document)
+	contains(message, "must be named")
+}
+
+some_message_contains(messages, fragment) if {
+	some message in messages
+	contains(message, fragment)
+}

@@ -24,7 +24,7 @@ deny contains msg if {
 	some role in roles_with_workload
 	resource := workload_object(role.workload.kind, role.name)
 	image := workload_container(resource).image
-	not startswith(image, sprintf("%s%s:", [limnopulse_registry, role.workload.image]))
+	image_repository(image) != sprintf("%s%s", [limnopulse_registry, role.workload.image])
 	msg := sprintf("role %s must run image %s%s, found %s", [role.name, limnopulse_registry, role.workload.image, image])
 }
 
