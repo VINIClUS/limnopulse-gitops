@@ -32,7 +32,7 @@ spec:
             - name: AWS_EC2_METADATA_DISABLED
               value: 'true'
             - name: FORWARDED_ALLOW_IPS
-              value: 10.42.0.0/16
+              value: 10.42.0.0/16,172.16.3.0/24
             - name: INGEST_RATE_LIMIT_PER_MINUTE
               value: '120'
             - name: INGEST_RATE_LIMIT_BURST

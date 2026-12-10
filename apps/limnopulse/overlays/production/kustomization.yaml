@@ -5,12 +5,16 @@ resources:
 images:
 - name: ghcr.io/viniclus/limnopulse/api
   newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  digest: sha256:a03219f6e2e0a534cbb051052fcd6d028e83995648bdada503783bf8167ed584
 - name: ghcr.io/viniclus/limnopulse/frontend
   newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  digest: sha256:9acf841927b4e04363c0a399295cf5943e0f0363cb7122ddfb874c309b55c5fd
 - name: ghcr.io/viniclus/limnopulse/ingress
   newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  digest: sha256:3b3bb98d168519d975ed211fd987438d40d87212864009d22f128f770716a157
 - name: ghcr.io/viniclus/limnopulse/python-workers
   newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  digest: sha256:f505132065218bcb79fa1b26ec4fcd06d21b29063bf3039208d0ed9e0b1188d2
 - name: ghcr.io/viniclus/limnopulse/go-workers
   newTag: main-dffad4181037bab6490ab846a210f838dddcb466
 replicas:

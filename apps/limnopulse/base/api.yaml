@@ -36,7 +36,7 @@ spec:
             - name: REDIS_URL
               value: redis://redis:6379/0
             - name: FORWARDED_ALLOW_IPS
-              value: 10.42.0.0/16
+              value: 10.42.0.0/16,172.16.3.0/24
             - name: TELEMETRY_DEFAULT_RANGE
               value: -1h
             - name: TELEMETRY_MAX_LIMIT
