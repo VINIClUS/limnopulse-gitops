@@ -276,24 +276,24 @@ test_unpinned_limnopulse_image_denied if {
 	contains(message, "pinned by digest")
 }
 
-test_tag_only_exception_allows_go_workers_at_the_live_tag if {
-	document := make_deployment("worker", make_container("worker", sprintf("ghcr.io/viniclus/limnopulse/go-workers:%s", [exception_tag]), ["x"]), 30, "RollingUpdate")
-	denied := deny with input as wrap([default_deny, document, make_overlay(exception_overlay_images)])
-	not some_message_contains(denied, "pinned by digest")
-	not some_message_contains(denied, "must set a sha256 digest")
-}
-
-test_tag_only_exception_does_not_apply_to_other_tags if {
-	document := make_deployment("worker", make_container("worker", sprintf("ghcr.io/viniclus/limnopulse/go-workers:main-%s", [sha]), ["x"]), 30, "RollingUpdate")
+test_go_workers_without_digest_denied if {
+	document := make_deployment("worker", make_container("worker", "ghcr.io/viniclus/limnopulse/go-workers:main-dffad4181037bab6490ab846a210f838dddcb466", ["x"]), 30, "RollingUpdate")
 	some message in deny with input as with_document(redis_index, document)
 	contains(message, "pinned by digest")
 }
 
-test_tag_only_exception_does_not_apply_to_other_images if {
-	document := make_deployment("api", make_container("api", "ghcr.io/viniclus/limnopulse/api:main-dffad4181037bab6490ab846a210f838dddcb466", ["x"]), 30, "RollingUpdate")
-	some message in deny with input as with_document(redis_index, document)
-	contains(message, "pinned by digest")
+test_overlay_go_workers_without_digest_denied if {
+	images := [entry |
+		some image in overlay_images(sprintf("main-%s", [sha]))
+		entry := strip_go_workers_digest(image)
+	]
+	some message in deny with input as wrap([default_deny, make_overlay(images)])
+	contains(message, "must set a sha256 digest")
 }
+
+strip_go_workers_digest(image) := object.remove(image, ["digest"]) if image.name == "ghcr.io/viniclus/limnopulse/go-workers"
+
+strip_go_workers_digest(image) := image if image.name != "ghcr.io/viniclus/limnopulse/go-workers"
 
 test_rendered_digest_differing_from_overlay_denied if {
 	other := "sha256:1111111111111111111111111111111111111111111111111111111111111111"
