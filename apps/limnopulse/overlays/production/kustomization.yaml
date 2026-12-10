@@ -30,7 +30,7 @@ replicas:
   name: web
 - count: 1
   name: ingress
-- count: 0
+- count: 1
   name: telemetry-ingest
 - count: 0
   name: aws-iot-provisioning
