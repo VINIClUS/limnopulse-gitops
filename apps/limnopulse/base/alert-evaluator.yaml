@@ -32,6 +32,7 @@ spec:
               image: ghcr.io/viniclus/limnopulse/go-workers
               command:
                 - /usr/local/bin/alert-evaluator
+                - run
               env:
                 - name: LIMNOPULSE_SUPERVISOR
                   value: kubernetes
