@@ -84,7 +84,8 @@ deny contains msg if {
 	some kustomization in kustomizations
 	some image in object.get(kustomization, "images", [])
 	image.newName
-	msg := sprintf("overlay image %s must not set newName", [image.name])
+	image.newName != image.name
+	msg := sprintf("overlay image %s must not set newName %s", [image.name, image.newName])
 }
 
 deny contains msg if {

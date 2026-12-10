@@ -2,7 +2,7 @@
 set -euo pipefail
 
 overlay=${1:?overlay kustomization file}
-image_pattern='name:[[:space:]]*ghcr\.io/viniclus/limnopulse/(api|frontend|ingress|python-workers|go-workers)[[:space:]]*$'
+image_pattern='^[[:space:]-]*name:[[:space:]]*ghcr\.io/viniclus/limnopulse/(api|frontend|ingress|python-workers|go-workers)[[:space:]]*$'
 tag_pattern='^main-[0-9a-f]{40}$'
 
 image_count=$(grep -Ec "$image_pattern" "$overlay" || true)

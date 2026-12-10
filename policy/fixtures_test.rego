@@ -231,3 +231,7 @@ exception_overlay_images := [entry |
 exception_entry(name) := {"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": exception_tag} if name == "go-workers"
 
 exception_entry(name) := {"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": exception_tag, "digest": digest_of(name)} if name != "go-workers"
+
+overlay_images_with_identity_new_name(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newName": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag, "digest": digest_of(name)} |
+	some name in image_names
+]

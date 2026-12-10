@@ -319,6 +319,11 @@ test_overlay_new_name_denied if {
 	contains(message, "newName")
 }
 
+test_overlay_new_name_equal_to_name_allowed if {
+	images := overlay_images_with_identity_new_name(sprintf("main-%s", [sha]))
+	no_violations with input as with_document(overlay_index, make_overlay(images))
+}
+
 test_external_secret_on_build_path_denied if {
 	document := external_secret("api-env", "/limnopulse/cloud/build/")
 	some message in deny with input as with_document(external_secret_index, document)
