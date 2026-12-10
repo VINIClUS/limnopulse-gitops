@@ -265,6 +265,7 @@ test_worker_monitor_with_service_account_allowed if {
 	patched := json.patch(monitor, [
 		{"op": "replace", "path": "/spec/jobTemplate/spec/template/spec/automountServiceAccountToken", "value": true},
 		{"op": "add", "path": "/spec/jobTemplate/spec/template/spec/serviceAccountName", "value": "worker-monitor"},
+		{"op": "add", "path": "/spec/suspend", "value": true},
 	])
 	no_violations with input as with_document(alert_evaluator_index, patched)
 }
@@ -374,4 +375,37 @@ test_external_secret_with_foreign_name_denied if {
 some_message_contains(messages, fragment) if {
 	some message in messages
 	contains(message, fragment)
+}
+
+test_enabled_go_cronjob_without_secrets_denied if {
+	some message in deny with input as with_document(alert_evaluator_index, enabled_alert_evaluator)
+	contains(message, "alert-evaluator-env")
+}
+
+test_enabled_go_cronjob_without_credentials_denied if {
+	documents := array.concat(wrap([enabled_alert_evaluator]), wrap([external_secret("alert-evaluator-env", "/limnopulse/cloud/alert-evaluator/env/")]))
+	some message in deny with input as array.concat(without_document(alert_evaluator_index), documents)
+	contains(message, "alert-evaluator-credentials")
+}
+
+test_enabled_go_cronjob_with_both_secrets_allowed if {
+	documents := wrap([
+		enabled_alert_evaluator,
+		external_secret("alert-evaluator-env", "/limnopulse/cloud/alert-evaluator/env/"),
+		external_secret("alert-evaluator-credentials", "/limnopulse/cloud/alert-evaluator/credentials/"),
+	])
+	no_violations with input as array.concat(without_document(alert_evaluator_index), documents)
+}
+
+test_suspended_go_cronjob_may_omit_secrets if {
+	no_violations with input as with_document(alert_evaluator_index, suspended_alert_evaluator)
+}
+
+test_go_deployment_with_replicas_without_secrets_denied if {
+	some message in deny with input as with_document(email_worker_index, scaled_email_worker(1))
+	contains(message, "email-worker-env")
+}
+
+test_go_deployment_at_zero_replicas_may_omit_secrets if {
+	no_violations with input as with_document(email_worker_index, scaled_email_worker(0))
 }
