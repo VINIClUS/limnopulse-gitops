@@ -49,7 +49,6 @@ deny contains msg if {
 	some container in all_containers(resource)
 	is_limnopulse_image(container.image)
 	not image_has_digest(container.image)
-	not tag_only_exception(container.image)
 	msg := sprintf("%s image %s must be pinned by digest", [container_label(resource, container), container.image])
 }
 
@@ -106,6 +105,5 @@ deny contains msg if {
 	some kustomization in kustomizations
 	some image in object.get(kustomization, "images", [])
 	not regex.match(digest_pattern, object.get(image, "digest", ""))
-	not overlay_tag_only_exception(image)
 	msg := sprintf("overlay image %s must set a sha256 digest next to newTag", [image.name])
 }

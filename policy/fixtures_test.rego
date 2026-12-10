@@ -225,17 +225,6 @@ overlay_images_with_digest(tag, digest) := [{"name": sprintf("ghcr.io/viniclus/l
 	some name in image_names
 ]
 
-exception_tag := "main-dffad4181037bab6490ab846a210f838dddcb466"
-
-exception_overlay_images := [entry |
-	some name in image_names
-	entry := exception_entry(name)
-]
-
-exception_entry(name) := {"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": exception_tag} if name == "go-workers"
-
-exception_entry(name) := {"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": exception_tag, "digest": digest_of(name)} if name != "go-workers"
-
 overlay_images_with_identity_new_name(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newName": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag, "digest": digest_of(name)} |
 	some name in image_names
 ]
