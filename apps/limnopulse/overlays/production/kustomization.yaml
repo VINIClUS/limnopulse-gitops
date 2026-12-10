@@ -3,25 +3,26 @@ kind: Kustomization
 resources:
 - ../../base
 images:
-- digest: sha256:a03219f6e2e0a534cbb051052fcd6d028e83995648bdada503783bf8167ed584
+- digest: sha256:b1402d07b57c902e257e5d1608f8f32dfb0bbf5b0d9bd0d56e4121f2e2c61b7c
   name: ghcr.io/viniclus/limnopulse/api
   newName: ghcr.io/viniclus/limnopulse/api
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
-- digest: sha256:9acf841927b4e04363c0a399295cf5943e0f0363cb7122ddfb874c309b55c5fd
+  newTag: main-b0e0e9174150c1393237fb810c46b6b07541f430
+- digest: sha256:fdc4352df4438f3dddd42c0d7dea2a66efd7e34a51e6671d4cb93625bf0e7436
   name: ghcr.io/viniclus/limnopulse/frontend
   newName: ghcr.io/viniclus/limnopulse/frontend
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
-- name: ghcr.io/viniclus/limnopulse/go-workers
+  newTag: main-b0e0e9174150c1393237fb810c46b6b07541f430
+- digest: sha256:51ffc27c2c49ff2ef7bcb791d264917003c7b38e6c7c4a2ec0af97ddbfd3f391
+  name: ghcr.io/viniclus/limnopulse/go-workers
   newName: ghcr.io/viniclus/limnopulse/go-workers
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
-- digest: sha256:3b3bb98d168519d975ed211fd987438d40d87212864009d22f128f770716a157
+  newTag: main-b0e0e9174150c1393237fb810c46b6b07541f430
+- digest: sha256:a4b1ece488f1e3c38096890b7db1d9ef1626da4a26d625650de9b25771b7a4b3
   name: ghcr.io/viniclus/limnopulse/ingress
   newName: ghcr.io/viniclus/limnopulse/ingress
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
-- digest: sha256:f505132065218bcb79fa1b26ec4fcd06d21b29063bf3039208d0ed9e0b1188d2
+  newTag: main-b0e0e9174150c1393237fb810c46b6b07541f430
+- digest: sha256:b6176c5f6dcbe1aecafcd0bb7ef57d5c37f2711e3ef339bc4bac5c4dc49cce7d
   name: ghcr.io/viniclus/limnopulse/python-workers
   newName: ghcr.io/viniclus/limnopulse/python-workers
-  newTag: main-dffad4181037bab6490ab846a210f838dddcb466
+  newTag: main-b0e0e9174150c1393237fb810c46b6b07541f430
 replicas:
 - count: 1
   name: api
