@@ -409,3 +409,32 @@ test_go_deployment_with_replicas_without_secrets_denied if {
 test_go_deployment_at_zero_replicas_may_omit_secrets if {
 	no_violations with input as with_document(email_worker_index, scaled_email_worker(0))
 }
+
+test_alert_evaluator_command_with_run_allowed if {
+	roles := [{"name": "alert-evaluator", "workload": {
+		"kind": "CronJob",
+		"image": "go-workers",
+		"command": ["/usr/local/bin/alert-evaluator", "run"],
+		"schedule": "* * * * *",
+		"active_deadline_seconds": 50,
+		"termination_grace_seconds": 30,
+		"strategy": "RollingUpdate",
+	}}]
+	document := make_cronjob("alert-evaluator", make_container("alert-evaluator", go_image, ["/usr/local/bin/alert-evaluator", "run"]), 30, "* * * * *", 50)
+	suspended := json.patch(document, [{"op": "add", "path": "/spec/suspend", "value": true}])
+	no_violations with input as with_document(alert_evaluator_index, suspended) with data.roles as roles
+}
+
+test_alert_evaluator_command_without_run_denied if {
+	roles := [{"name": "alert-evaluator", "workload": {
+		"kind": "CronJob",
+		"image": "go-workers",
+		"command": ["/usr/local/bin/alert-evaluator", "run"],
+		"schedule": "* * * * *",
+		"active_deadline_seconds": 50,
+		"termination_grace_seconds": 30,
+		"strategy": "RollingUpdate",
+	}}]
+	some message in deny with input as with_document(alert_evaluator_index, alert_evaluator) with data.roles as roles
+	contains(message, "must run command")
+}
