@@ -57,3 +57,29 @@ deny contains msg if {
 	not secret.spec.target.name == secret.metadata.name
 	msg := sprintf("ExternalSecret %s must target the Secret of the same name", [secret.metadata.name])
 }
+
+go_roles := {"alert-evaluator", "notification-relay", "worker-monitor", "email-worker", "ses-feedback-worker", "telegram-worker"}
+
+external_secret_names := {secret.metadata.name | some secret in external_secrets}
+
+enabled_go_roles contains resource.metadata.name if {
+	some resource in workloads
+	resource.metadata.name in go_roles
+	resource.kind == "CronJob"
+	not resource.spec.suspend == true
+}
+
+enabled_go_roles contains resource.metadata.name if {
+	some resource in workloads
+	resource.metadata.name in go_roles
+	resource.kind == "Deployment"
+	object.get(resource.spec, "replicas", 1) > 0
+}
+
+deny contains msg if {
+	some role in enabled_go_roles
+	some suffix in ["env", "credentials"]
+	name := sprintf("%s-%s", [role, suffix])
+	not name in external_secret_names
+	msg := sprintf("enabled role %s needs the ExternalSecret %s", [role, name])
+}

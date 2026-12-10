@@ -94,7 +94,7 @@ make_overlay(images) := {"kind": "Kustomization", "images": images}
 
 wrap(documents) := [{"path": "rendered.yaml", "contents": document} | some document in documents]
 
-alert_evaluator := make_cronjob(
+base_alert_evaluator := make_cronjob(
 	"alert-evaluator",
 	make_container("alert-evaluator", go_image, ["/usr/local/bin/alert-evaluator"]),
 	30,
@@ -102,7 +102,7 @@ alert_evaluator := make_cronjob(
 	50,
 )
 
-email_worker := make_deployment(
+base_email_worker := make_deployment(
 	"email-worker",
 	object.union(
 		make_container("email-worker", go_image, ["/usr/local/bin/email-worker"]),
@@ -133,6 +133,10 @@ external_secret(name, path) := {
 		"dataFrom": [{"find": {"path": path}}],
 	},
 }
+
+alert_evaluator := json.patch(base_alert_evaluator, [{"op": "add", "path": "/spec/suspend", "value": true}])
+
+email_worker := json.patch(base_email_worker, [{"op": "add", "path": "/spec/replicas", "value": 0}])
 
 good_documents := [
 	default_deny,
@@ -235,3 +239,9 @@ exception_entry(name) := {"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [nam
 overlay_images_with_identity_new_name(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newName": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag, "digest": digest_of(name)} |
 	some name in image_names
 ]
+
+enabled_alert_evaluator := json.patch(alert_evaluator, [{"op": "add", "path": "/spec/suspend", "value": false}])
+
+suspended_alert_evaluator := json.patch(alert_evaluator, [{"op": "add", "path": "/spec/suspend", "value": true}])
+
+scaled_email_worker(replicas) := json.patch(email_worker, [{"op": "add", "path": "/spec/replicas", "value": replicas}])
