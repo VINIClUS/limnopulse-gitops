@@ -4,10 +4,11 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  merge_group:
+    types: [checks_requested]
 
 permissions:
   contents: read
-  pull-requests: read
 
 env:
   OVERLAY: apps/limnopulse/overlays/production/kustomization.yaml
@@ -16,13 +17,40 @@ jobs:
   promotion:
     runs-on: ubuntu-24.04
     env:
-      BASE_SHA: ${{ github.event.pull_request.base.sha }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      ROLLBACK: ${{ contains(github.event.pull_request.labels.*.name, 'rollback') }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+      - name: Resolve the commits to compare
+        env:
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PULL_REQUEST_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          if [ "${{ github.event_name }}" = merge_group ]; then
+            base_sha=$MERGE_GROUP_BASE_SHA
+            head_sha=$MERGE_GROUP_HEAD_SHA
+            pull_request_number=$(echo "$MERGE_GROUP_HEAD_REF" | sed -E 's#.*/pr-([0-9]+)-.*#\1#')
+            labels=$(gh api "repos/${{ github.repository }}/issues/$pull_request_number/labels" --jq '.[].name')
+          else
+            git fetch --quiet origin main
+            base_sha=$(git rev-parse origin/main)
+            head_sha=$PULL_REQUEST_HEAD_SHA
+            labels=$(echo "$PULL_REQUEST_LABELS" | tr ',' '\n')
+          fi
+          rollback=false
+          if printf '%s\n' "$labels" | grep -qx rollback; then
+            rollback=true
+          fi
+          {
+            echo "BASE_SHA=$base_sha"
+            echo "HEAD_SHA=$head_sha"
+            echo "ROLLBACK=$rollback"
+          } >> "$GITHUB_ENV"
+          echo "base $base_sha head $head_sha rollback $rollback"
       - name: Detect an overlay change
         id: overlay
         run: |
@@ -44,8 +72,8 @@ jobs:
         id: tags
         if: steps.overlay.outputs.changed == 'true'
         run: |
-          pull_request_tag=$(scripts/promoted-tag.sh "$OVERLAY")
-          echo "pull_request_sha=${pull_request_tag#main-}" >> "$GITHUB_OUTPUT"
+          head_tag=$(git show "$HEAD_SHA:$OVERLAY" > "$RUNNER_TEMP/head-overlay.yaml" && scripts/promoted-tag.sh "$RUNNER_TEMP/head-overlay.yaml")
+          echo "head_sha=${head_tag#main-}" >> "$GITHUB_OUTPUT"
           if git cat-file -e "$BASE_SHA:$OVERLAY" 2> /dev/null; then
             git show "$BASE_SHA:$OVERLAY" > "$RUNNER_TEMP/main-overlay.yaml"
             main_tag=$(scripts/promoted-tag.sh "$RUNNER_TEMP/main-overlay.yaml")
@@ -55,22 +83,22 @@ jobs:
           fi
       - name: Refuse downgrades
         if: steps.overlay.outputs.changed == 'true' && steps.tags.outputs.main_sha != ''
-        run: scripts/check-anti-downgrade.sh "${{ steps.tags.outputs.main_sha }}" "${{ steps.tags.outputs.pull_request_sha }}" "$ROLLBACK"
+        env:
+          LIMNOPULSE_CLONE: ${{ runner.temp }}/limnopulse
+        run: scripts/check-anti-downgrade.sh "${{ steps.tags.outputs.main_sha }}" "${{ steps.tags.outputs.head_sha }}" "$ROLLBACK"
       - name: Enforce the rollback floor
         if: steps.overlay.outputs.changed == 'true' && steps.tags.outputs.main_sha != '' && env.ROLLBACK == 'true'
+        env:
+          LIMNOPULSE_CLONE: ${{ runner.temp }}/limnopulse
         run: |
           git -C "$LIMNOPULSE_CLONE" show "${{ steps.tags.outputs.main_sha }}:ops/workers/roles.yaml" > "$RUNNER_TEMP/roles-main.yaml"
-          git -C "$LIMNOPULSE_CLONE" show "${{ steps.tags.outputs.pull_request_sha }}:ops/workers/roles.yaml" > "$RUNNER_TEMP/roles-pull_request.yaml"
-          scripts/check-rollback-floor.sh "$RUNNER_TEMP/roles-main.yaml" "$RUNNER_TEMP/roles-pull_request.yaml"
-      - name: Verify the image signatures
+          git -C "$LIMNOPULSE_CLONE" show "${{ steps.tags.outputs.head_sha }}:ops/workers/roles.yaml" > "$RUNNER_TEMP/roles-head.yaml"
+          scripts/check-rollback-floor.sh "$RUNNER_TEMP/roles-main.yaml" "$RUNNER_TEMP/roles-head.yaml"
+      - name: Render the overlay at the pull request commit
         if: steps.overlay.outputs.changed == 'true'
         run: |
-          if [ ! -f cosign.pub ]; then
-            echo "::error::cosign.pub is missing: export the public key of the AWS KMS signing key and commit it as cosign.pub"
-            exit 1
-          fi
-          tag=main-${{ steps.tags.outputs.pull_request_sha }}
-          for name in api frontend ingress python-workers go-workers; do
-            cosign verify --key cosign.pub --insecure-ignore-tlog=true "ghcr.io/viniclus/limnopulse/$name:$tag" > /dev/null
-            echo "signature verified for $name:$tag"
-          done
+          git checkout --quiet "$HEAD_SHA"
+          kustomize build apps/limnopulse/overlays/production > "$RUNNER_TEMP/rendered.yaml"
+      - name: Verify the rendered images by digest
+        if: steps.overlay.outputs.changed == 'true'
+        run: scripts/verify-images.sh "$RUNNER_TEMP/rendered.yaml" "$OVERLAY"
