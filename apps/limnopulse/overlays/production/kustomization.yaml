@@ -32,7 +32,7 @@ replicas:
   name: ingress
 - count: 1
   name: telemetry-ingest
-- count: 0
+- count: 1
   name: aws-iot-provisioning
 - count: 0
   name: email-worker
