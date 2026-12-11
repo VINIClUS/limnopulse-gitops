@@ -15,10 +15,6 @@ images:
   name: ghcr.io/viniclus/limnopulse/go-workers
   newName: ghcr.io/viniclus/limnopulse/go-workers
   newTag: main-b0e0e9174150c1393237fb810c46b6b07541f430
-- digest: sha256:a4b1ece488f1e3c38096890b7db1d9ef1626da4a26d625650de9b25771b7a4b3
-  name: ghcr.io/viniclus/limnopulse/ingress
-  newName: ghcr.io/viniclus/limnopulse/ingress
-  newTag: main-b0e0e9174150c1393237fb810c46b6b07541f430
 - digest: sha256:b6176c5f6dcbe1aecafcd0bb7ef57d5c37f2711e3ef339bc4bac5c4dc49cce7d
   name: ghcr.io/viniclus/limnopulse/python-workers
   newName: ghcr.io/viniclus/limnopulse/python-workers
@@ -28,8 +24,6 @@ replicas:
   name: api
 - count: 1
   name: web
-- count: 1
-  name: ingress
 - count: 1
   name: telemetry-ingest
 - count: 1

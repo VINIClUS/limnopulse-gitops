@@ -87,7 +87,7 @@ default_deny := {
 }
 
 overlay_images(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag, "digest": digest_of(name)} |
-	some name in ["api", "frontend", "ingress", "python-workers", "go-workers"]
+	some name in ["api", "frontend", "python-workers", "go-workers"]
 ]
 
 make_overlay(images) := {"kind": "Kustomization", "images": images}
@@ -215,7 +215,7 @@ redis_with(patch) := make_deployment("redis", object.union(make_container("redis
 
 redis_without(path) := make_deployment("redis", json.remove(make_container("redis", redis_image, ["redis-server"]), [path]), 30, "Recreate")
 
-image_names := ["api", "frontend", "ingress", "python-workers", "go-workers"]
+image_names := ["api", "frontend", "python-workers", "go-workers"]
 
 overlay_images_without_digest(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag} |
 	some name in image_names

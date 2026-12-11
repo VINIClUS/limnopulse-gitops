@@ -17,8 +17,8 @@ count=$(printf '%s\n' "$references" | grep -c .)
 echo "rendered limnopulse image references: $count"
 
 names_found=$(printf '%s\n' "$references" | sed -E "s#^$repository_prefix/([a-z-]+).*#\\1#" | sort -u | tr '\n' ' ')
-if [ "$names_found" != "api frontend go-workers ingress python-workers " ]; then
-  echo "rendered manifests must use exactly the five limnopulse images, found: $names_found" >&2
+if [ "$names_found" != "api frontend go-workers python-workers " ]; then
+  echo "rendered manifests must use exactly the four limnopulse images, found: $names_found" >&2
   exit 1
 fi
 
