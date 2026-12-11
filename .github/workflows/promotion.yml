@@ -68,7 +68,7 @@ jobs:
         env:
           LIMNOPULSE_DEPLOY_KEY: ${{ secrets.LIMNOPULSE_DEPLOY_KEY }}
         run: scripts/setup-limnopulse-clone.sh "$RUNNER_TEMP/limnopulse"
-      - name: One tag for the five images
+      - name: One tag for the four images
         id: tags
         if: steps.overlay.outputs.changed == 'true'
         run: |

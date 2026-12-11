@@ -41,13 +41,6 @@ spec:
     - host: api.limnopulse.com
       http:
         paths:
-          - path: /ingest
-            pathType: Prefix
-            backend:
-              service:
-                name: ingress
-                port:
-                  number: 8000
           - path: /
             pathType: Prefix
             backend:

@@ -131,7 +131,7 @@ test_overlay_mixed_tags_denied if {
 }
 
 test_overlay_missing_image_denied if {
-	images := array.slice(overlay_images(sprintf("main-%s", [sha])), 0, 4)
+	images := array.slice(overlay_images(sprintf("main-%s", [sha])), 0, 3)
 	some message in deny with input as with_document(overlay_index, make_overlay(images))
 	contains(message, "exactly")
 }

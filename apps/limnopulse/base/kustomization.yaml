@@ -13,7 +13,6 @@ resources:
   - email-worker.yaml
   - external-secrets.yaml
   - influxdb.yaml
-  - ingress.yaml
   - network-policies.yaml
   - notification-relay.yaml
   - redis.yaml
