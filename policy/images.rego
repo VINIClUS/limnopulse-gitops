@@ -74,9 +74,10 @@ deny contains msg if {
 deny contains msg if {
 	some kustomization in kustomizations
 	names := {image.name | some image in object.get(kustomization, "images", [])}
-	expected := {sprintf("%s%s", [limnopulse_registry, name]) | some name in limnopulse_image_names}
-	names != expected
-	msg := sprintf("overlay images must be exactly %v, found %v", [sort(expected), sort(names)])
+	allowed := {sprintf("%s%s", [limnopulse_registry, name]) | some name in limnopulse_image_names}
+	core := {sprintf("%s%s", [limnopulse_registry, name]) | some name in core_image_names}
+	not names in {core, allowed}
+	msg := sprintf("overlay images must be exactly %v or %v, found %v", [sort(core), sort(allowed), sort(names)])
 }
 
 deny contains msg if {

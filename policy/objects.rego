@@ -17,7 +17,9 @@ all_containers(resource) := array.concat(
 
 limnopulse_registry := "ghcr.io/viniclus/limnopulse/"
 
-limnopulse_image_names := {"api", "frontend", "python-workers", "go-workers"}
+core_image_names := {"api", "frontend", "python-workers", "go-workers"}
+
+limnopulse_image_names := core_image_names | {"telemetry-stream"}
 
 promoted_tag_pattern := `^main-[0-9a-f]{40}$`
 
