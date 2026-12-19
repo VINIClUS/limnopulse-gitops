@@ -105,7 +105,7 @@ spec:
               app.kubernetes.io/name: api
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: telemetry-ingest
+              app.kubernetes.io/name: telemetry-stream
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: alert-evaluator
@@ -167,11 +167,11 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: telemetry-ingest-egress-influxdb
+  name: telemetry-stream-egress-influxdb
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: telemetry-ingest
+      app.kubernetes.io/name: telemetry-stream
   policyTypes:
     - Egress
   egress:
@@ -235,7 +235,7 @@ spec:
         operator: In
         values:
           - api
-          - telemetry-ingest
+          - telemetry-stream
           - aws-iot-provisioning
           - alert-evaluator
           - notification-relay

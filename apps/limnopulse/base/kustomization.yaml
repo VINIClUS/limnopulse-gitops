@@ -19,7 +19,7 @@ resources:
   - routes.yaml
   - ses-feedback-worker.yaml
   - telegram-worker.yaml
-  - telemetry-ingest.yaml
+  - telemetry-stream.yaml
   - web.yaml
   - worker-monitor.yaml
 configMapGenerator:
