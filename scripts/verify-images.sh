@@ -17,8 +17,9 @@ count=$(printf '%s\n' "$references" | grep -c .)
 echo "rendered limnopulse image references: $count"
 
 names_found=$(printf '%s\n' "$references" | sed -E "s#^$repository_prefix/([a-z-]+).*#\\1#" | sort -u | tr '\n' ' ')
-if [ "$names_found" != "api frontend go-workers python-workers " ]; then
-  echo "rendered manifests must use exactly the four limnopulse images, found: $names_found" >&2
+names_pinned=$(grep -E '^[[:space:]-]*name:[[:space:]]*ghcr\.io/viniclus/limnopulse/' "$overlay" | sed -E 's#.*limnopulse/##; s/[[:space:]]*$//' | sort | tr '\n' ' ')
+if [ "$names_found" != "$names_pinned" ]; then
+  echo "rendered manifests must use exactly the limnopulse images the overlay pins ($names_pinned), found: $names_found" >&2
   exit 1
 fi
 

@@ -438,3 +438,50 @@ test_alert_evaluator_command_without_run_denied if {
 	some message in deny with input as with_document(alert_evaluator_index, alert_evaluator) with data.roles as roles
 	contains(message, "must run command")
 }
+
+test_five_image_overlay_with_stream_workload_passes if {
+	no_violations with input as wrap(stream_documents) with data.roles as stream_roles
+}
+
+test_four_image_overlay_still_passes if {
+	no_violations with input as good_input
+}
+
+test_stream_workload_without_overlay_pin_denied if {
+	documents := array.concat(
+		array.slice(stream_documents, 0, 2),
+		[make_overlay(overlay_images(sprintf("main-%s", [sha])))],
+	)
+	some message in deny with input as wrap(documents)
+	contains(message, "telemetry-stream")
+}
+
+test_five_image_overlay_missing_core_image_denied if {
+	images := array.slice(five_overlay_images(sprintf("main-%s", [sha])), 1, 5)
+	some message in deny with input as wrap([default_deny, make_overlay(images)])
+	contains(message, "exactly")
+}
+
+test_five_image_overlay_mixed_tags_denied if {
+	images := json.patch(five_overlay_images(sprintf("main-%s", [sha])), [{"op": "replace", "path": "/4/newTag", "value": sprintf("main-%s", [other_sha])}])
+	some message in deny with input as wrap([default_deny, make_overlay(images)])
+	contains(message, "share one newTag")
+}
+
+test_stream_role_wrong_image_denied if {
+	documents := json.patch(stream_documents, [{"op": "replace", "path": "/1", "value": stream_deployment(python_image, 60, "Recreate")}])
+	some message in deny with input as wrap(documents) with data.roles as stream_roles
+	contains(message, "must run image")
+}
+
+test_stream_role_wrong_strategy_denied if {
+	documents := json.patch(stream_documents, [{"op": "replace", "path": "/1", "value": stream_deployment(stream_image, 60, "RollingUpdate")}])
+	some message in deny with input as wrap(documents) with data.roles as stream_roles
+	contains(message, "must use strategy")
+}
+
+test_stream_role_grace_below_budget_denied if {
+	documents := json.patch(stream_documents, [{"op": "replace", "path": "/1", "value": stream_deployment(stream_image, 30, "Recreate")}])
+	some message in deny with input as wrap(documents) with data.roles as stream_roles
+	contains(message, "terminationGracePeriodSeconds")
+}

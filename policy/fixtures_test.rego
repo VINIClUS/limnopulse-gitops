@@ -234,3 +234,40 @@ enabled_alert_evaluator := json.patch(alert_evaluator, [{"op": "add", "path": "/
 suspended_alert_evaluator := json.patch(alert_evaluator, [{"op": "add", "path": "/spec/suspend", "value": true}])
 
 scaled_email_worker(replicas) := json.patch(email_worker, [{"op": "add", "path": "/spec/replicas", "value": replicas}])
+
+stream_image := pinned_image("telemetry-stream")
+
+stream_command := ["python", "-m", "limnopulse_stream"]
+
+stream_healthcheck := ["python", "-m", "limnopulse_stream", "healthcheck"]
+
+stream_deployment(image, grace, strategy) := make_deployment(
+	"telemetry-stream",
+	object.union(
+		make_container("telemetry-stream", image, stream_command),
+		{"livenessProbe": {"exec": {"command": stream_healthcheck}}},
+	),
+	grace,
+	strategy,
+)
+
+five_image_names := ["api", "frontend", "python-workers", "go-workers", "telemetry-stream"]
+
+five_overlay_images(tag) := [{"name": sprintf("ghcr.io/viniclus/limnopulse/%s", [name]), "newTag": tag, "digest": digest_of(name)} |
+	some name in five_image_names
+]
+
+stream_documents := [
+	default_deny,
+	stream_deployment(stream_image, 60, "Recreate"),
+	make_overlay(five_overlay_images(sprintf("main-%s", [sha]))),
+]
+
+stream_roles := [{"name": "telemetry-stream", "workload": {
+	"kind": "Deployment",
+	"image": "telemetry-stream",
+	"command": stream_command,
+	"healthcheck": stream_healthcheck,
+	"termination_grace_seconds": 60,
+	"strategy": "Recreate",
+}}]
