@@ -39,6 +39,8 @@ spec:
                   value: crash
                 - name: CREDENTIALS_DIRECTORY
                   value: /run/credentials
+                - name: NOTIFICATION_HANDOFF_ENABLED
+                  value: 'true'
               envFrom:
                 - configMapRef:
                     name: limnopulse-settings
