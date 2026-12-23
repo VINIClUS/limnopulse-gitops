@@ -40,8 +40,6 @@ spec:
                   value: crash
                 - name: CREDENTIALS_DIRECTORY
                   value: /run/credentials
-                - name: TELEGRAM_DELIVERY_ENABLED
-                  value: 'false'
                 - name: ALERT_EVALUATOR_EXPECTED_SAMPLE_INTERVAL
                   value: 10s
                 - name: ALERT_EVALUATOR_MIN_COVERAGE_RATIO

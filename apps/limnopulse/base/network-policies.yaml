@@ -129,9 +129,6 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: api
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: telegram-worker
       ports:
         - protocol: TCP
           port: 6379
@@ -207,26 +204,6 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: telegram-worker-egress-redis
-spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: telegram-worker
-  policyTypes:
-    - Egress
-  egress:
-    - to:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/name: redis
-      ports:
-        - protocol: TCP
-          port: 6379
-
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: egress-https-internet
 spec:
   podSelector:
@@ -239,9 +216,6 @@ spec:
           - aws-iot-provisioning
           - alert-evaluator
           - notification-relay
-          - email-worker
-          - ses-feedback-worker
-          - telegram-worker
   policyTypes:
     - Egress
   egress:

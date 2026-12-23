@@ -39,8 +39,6 @@ spec:
                   value: crash
                 - name: CREDENTIALS_DIRECTORY
                   value: /run/credentials
-                - name: TELEGRAM_DELIVERY_ENABLED
-                  value: 'false'
               envFrom:
                 - configMapRef:
                     name: limnopulse-settings
@@ -83,3 +81,5 @@ spec:
                     path: aws-access-key-id
                   - key: aws-secret-access-key
                     path: aws-secret-access-key
+                  - key: novu-secret-key
+                    path: novu-secret-key

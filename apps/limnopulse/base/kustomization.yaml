@@ -10,15 +10,12 @@ resources:
   - alert-evaluator.yaml
   - api.yaml
   - aws-iot-provisioning.yaml
-  - email-worker.yaml
   - external-secrets.yaml
   - influxdb.yaml
   - network-policies.yaml
   - notification-relay.yaml
   - redis.yaml
   - routes.yaml
-  - ses-feedback-worker.yaml
-  - telegram-worker.yaml
   - telemetry-stream.yaml
   - web.yaml
   - worker-monitor.yaml
@@ -30,3 +27,4 @@ configMapGenerator:
       - INFLUXDB_URL=http://influxdb:8086
       - INFLUXDB_ORG=limnopulse
       - INFLUXDB_BUCKET_RAW=limnopulse_raw
+      - LIMNOPULSE_WEB_URL=https://limnopulse.com

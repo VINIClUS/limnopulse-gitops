@@ -184,7 +184,7 @@ test_default_deny_ingress_only_denied if {
 }
 
 test_role_without_object_denied if {
-	some message in deny with input as without_document(email_worker_index) with data.roles as good_roles
+	some message in deny with input as without_document(aws_iot_provisioning_index) with data.roles as good_roles
 	contains(message, "no matching object")
 }
 
@@ -225,17 +225,17 @@ test_role_wrong_strategy_denied if {
 }
 
 test_role_wrong_healthcheck_denied if {
-	document := make_deployment("email-worker", object.union(
-		make_container("email-worker", go_image, ["/usr/local/bin/email-worker"]),
+	document := make_deployment("aws-iot-provisioning", object.union(
+		make_container("aws-iot-provisioning", python_image, ["python", "-m", "limnopulse_workers.aws_iot_provisioning"]),
 		{"livenessProbe": {"exec": {"command": ["true"]}}},
-	), 60, "RollingUpdate")
-	some message in deny with input as with_document(email_worker_index, document) with data.roles as good_roles
+	), 90, "Recreate")
+	some message in deny with input as with_document(aws_iot_provisioning_index, document) with data.roles as good_roles
 	contains(message, "liveness probe")
 }
 
 test_role_missing_exec_healthcheck_denied if {
-	document := make_deployment("email-worker", make_container("email-worker", go_image, ["/usr/local/bin/email-worker"]), 60, "RollingUpdate")
-	some message in deny with input as with_document(email_worker_index, document) with data.roles as good_roles
+	document := make_deployment("aws-iot-provisioning", make_container("aws-iot-provisioning", python_image, ["python", "-m", "limnopulse_workers.aws_iot_provisioning"]), 90, "Recreate")
+	some message in deny with input as with_document(aws_iot_provisioning_index, document) with data.roles as good_roles
 	contains(message, "exec probe")
 }
 
@@ -350,7 +350,7 @@ test_external_secret_without_trailing_slash_denied if {
 }
 
 test_external_secret_credentials_path_allowed if {
-	document := external_secret("telegram-worker-credentials", "/limnopulse/cloud/telegram-worker/credentials/")
+	document := external_secret("notification-relay-credentials", "/limnopulse/cloud/notification-relay/credentials/")
 	no_violations with input as with_document(external_secret_index, document)
 }
 
@@ -399,15 +399,6 @@ test_enabled_go_cronjob_with_both_secrets_allowed if {
 
 test_suspended_go_cronjob_may_omit_secrets if {
 	no_violations with input as with_document(alert_evaluator_index, suspended_alert_evaluator)
-}
-
-test_go_deployment_with_replicas_without_secrets_denied if {
-	some message in deny with input as with_document(email_worker_index, scaled_email_worker(1))
-	contains(message, "email-worker-env")
-}
-
-test_go_deployment_at_zero_replicas_may_omit_secrets if {
-	no_violations with input as with_document(email_worker_index, scaled_email_worker(0))
 }
 
 test_alert_evaluator_command_with_run_allowed if {
@@ -484,4 +475,60 @@ test_stream_role_grace_below_budget_denied if {
 	documents := json.patch(stream_documents, [{"op": "replace", "path": "/1", "value": stream_deployment(stream_image, 30, "Recreate")}])
 	some message in deny with input as wrap(documents) with data.roles as stream_roles
 	contains(message, "terminationGracePeriodSeconds")
+}
+
+relay_roles := [{"name": "notification-relay", "credentials": ["aws-access-key-id", "novu-secret-key"], "workload": {
+	"kind": "CronJob",
+	"image": "go-workers",
+	"command": ["/usr/local/bin/notification-relay"],
+	"schedule": "* * * * *",
+	"active_deadline_seconds": 50,
+	"termination_grace_seconds": 30,
+	"strategy": "RollingUpdate",
+}}]
+
+relay_items := [
+	{"key": "aws-access-key-id", "path": "aws-access-key-id"},
+	{"key": "novu-secret-key", "path": "novu-secret-key"},
+]
+
+relay_volume(secret_name, items) := {"name": "credentials", "secret": {"secretName": secret_name, "items": items}}
+
+relay_input(volumes) := with_document(alert_evaluator_index, json.patch(
+	make_cronjob("notification-relay", make_container("notification-relay", go_image, ["/usr/local/bin/notification-relay"]), 30, "* * * * *", 50),
+	[
+		{"op": "add", "path": "/spec/suspend", "value": true},
+		{"op": "add", "path": "/spec/jobTemplate/spec/template/spec/volumes", "value": volumes},
+	],
+))
+
+credentials_denied(volumes) if {
+	some message in deny with input as relay_input(volumes) with data.roles as relay_roles
+	contains(message, "role notification-relay must project credentials")
+}
+
+test_role_credentials_projection_allowed if {
+	no_violations with input as relay_input([relay_volume("notification-relay-credentials", relay_items)]) with data.roles as relay_roles
+}
+
+test_role_credentials_missing_item_denied if {
+	credentials_denied([relay_volume("notification-relay-credentials", array.slice(relay_items, 0, 1))])
+}
+
+test_role_credentials_extra_item_denied if {
+	items := array.concat(relay_items, [{"key": "redis-password", "path": "redis-password"}])
+	credentials_denied([relay_volume("notification-relay-credentials", items)])
+}
+
+test_role_credentials_renamed_path_denied if {
+	items := json.patch(relay_items, [{"op": "replace", "path": "/1/path", "value": "novu-key"}])
+	credentials_denied([relay_volume("notification-relay-credentials", items)])
+}
+
+test_role_credentials_wrong_secret_name_denied if {
+	credentials_denied([relay_volume("alert-evaluator-credentials", relay_items)])
+}
+
+test_role_credentials_missing_volume_denied if {
+	credentials_denied([])
 }
