@@ -3,26 +3,26 @@ kind: Kustomization
 resources:
 - ../../base
 images:
-- digest: sha256:a5903140c23be8a03f3b071e03b001e745a618e1dea60b6559a93ed2fe1c6141
+- digest: sha256:659a55c146dcf315175ffad6bb02517b80a4835d9c1f610dfc32f3f5010b9417
   name: ghcr.io/viniclus/limnopulse/api
   newName: ghcr.io/viniclus/limnopulse/api
-  newTag: main-4b11b910ed5cfbba146f99b1a60773836a08f20a
-- digest: sha256:f25b84f53882911a9d1e05adc0212abfdabee2ed520fef48da7ee32d8b239619
+  newTag: main-6eab33a92b8be1c957a39e8ff62bc93284aad3f7
+- digest: sha256:b1ea1fd89d1dd9d592f99aca464863226d21966c95bf9c80bd2a9fcdf9ecc1c7
   name: ghcr.io/viniclus/limnopulse/frontend
   newName: ghcr.io/viniclus/limnopulse/frontend
-  newTag: main-4b11b910ed5cfbba146f99b1a60773836a08f20a
-- digest: sha256:c756797ea3abd74c8581cd14702f48e1cf94665af51b9d4a400f5b408d0cf310
+  newTag: main-6eab33a92b8be1c957a39e8ff62bc93284aad3f7
+- digest: sha256:042ee6d7d016bb13bf0c4541d6a1ef293efb1f5074842a86f12c0de81cd9826a
   name: ghcr.io/viniclus/limnopulse/go-workers
   newName: ghcr.io/viniclus/limnopulse/go-workers
-  newTag: main-4b11b910ed5cfbba146f99b1a60773836a08f20a
-- digest: sha256:f6d7238cc68096594f8be16689f0afdfb8874548a5304ecaabbe1bdcea696c54
+  newTag: main-6eab33a92b8be1c957a39e8ff62bc93284aad3f7
+- digest: sha256:159b91d67b129023e29fa21cef39799fef984b83bee797790d39b821da228253
   name: ghcr.io/viniclus/limnopulse/python-workers
   newName: ghcr.io/viniclus/limnopulse/python-workers
-  newTag: main-4b11b910ed5cfbba146f99b1a60773836a08f20a
-- digest: sha256:5bcebfc8b6e42b6351d2304c3f10d0d2390497cb501787faeb23842cc00ae2e8
+  newTag: main-6eab33a92b8be1c957a39e8ff62bc93284aad3f7
+- digest: sha256:1e19224925e9639838fb8c3b93b9d51677dde4aecba0a886becf520d57872c38
   name: ghcr.io/viniclus/limnopulse/telemetry-stream
   newName: ghcr.io/viniclus/limnopulse/telemetry-stream
-  newTag: main-4b11b910ed5cfbba146f99b1a60773836a08f20a
+  newTag: main-6eab33a92b8be1c957a39e8ff62bc93284aad3f7
 replicas:
 - count: 1
   name: api
@@ -32,12 +32,6 @@ replicas:
   name: telemetry-stream
 - count: 1
   name: aws-iot-provisioning
-- count: 0
-  name: email-worker
-- count: 0
-  name: ses-feedback-worker
-- count: 0
-  name: telegram-worker
 - count: 1
   name: redis
 - count: 1

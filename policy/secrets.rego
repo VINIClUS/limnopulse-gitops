@@ -58,7 +58,7 @@ deny contains msg if {
 	msg := sprintf("ExternalSecret %s must target the Secret of the same name", [secret.metadata.name])
 }
 
-go_roles := {"alert-evaluator", "notification-relay", "worker-monitor", "email-worker", "ses-feedback-worker", "telegram-worker"}
+go_roles := {"alert-evaluator", "notification-relay", "worker-monitor"}
 
 external_secret_names := {secret.metadata.name | some secret in external_secrets}
 
@@ -67,13 +67,6 @@ enabled_go_roles contains resource.metadata.name if {
 	resource.metadata.name in go_roles
 	resource.kind == "CronJob"
 	not resource.spec.suspend == true
-}
-
-enabled_go_roles contains resource.metadata.name if {
-	some resource in workloads
-	resource.metadata.name in go_roles
-	resource.kind == "Deployment"
-	object.get(resource.spec, "replicas", 1) > 0
 }
 
 deny contains msg if {

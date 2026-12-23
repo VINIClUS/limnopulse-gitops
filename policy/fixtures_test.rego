@@ -102,14 +102,14 @@ base_alert_evaluator := make_cronjob(
 	50,
 )
 
-base_email_worker := make_deployment(
-	"email-worker",
+aws_iot_provisioning := make_deployment(
+	"aws-iot-provisioning",
 	object.union(
-		make_container("email-worker", go_image, ["/usr/local/bin/email-worker"]),
-		{"livenessProbe": {"exec": {"command": ["/usr/local/bin/email-worker", "healthcheck"]}}},
+		make_container("aws-iot-provisioning", python_image, ["python", "-m", "limnopulse_workers.aws_iot_provisioning"]),
+		{"livenessProbe": {"exec": {"command": ["python", "-m", "limnopulse_workers.aws_iot_provisioning", "healthcheck"]}}},
 	),
-	60,
-	"RollingUpdate",
+	90,
+	"Recreate",
 )
 
 telemetry_ingest := make_deployment(
@@ -136,12 +136,10 @@ external_secret(name, path) := {
 
 alert_evaluator := json.patch(base_alert_evaluator, [{"op": "add", "path": "/spec/suspend", "value": true}])
 
-email_worker := json.patch(base_email_worker, [{"op": "add", "path": "/spec/replicas", "value": 0}])
-
 good_documents := [
 	default_deny,
 	alert_evaluator,
-	email_worker,
+	aws_iot_provisioning,
 	telemetry_ingest,
 	redis,
 	make_service("redis", "ClusterIP"),
@@ -166,13 +164,13 @@ good_roles := [
 		"termination_grace_seconds": 30,
 		"strategy": "RollingUpdate",
 	}},
-	{"name": "email-worker", "workload": {
+	{"name": "aws-iot-provisioning", "workload": {
 		"kind": "Deployment",
-		"image": "go-workers",
-		"command": ["/usr/local/bin/email-worker"],
-		"healthcheck": ["/usr/local/bin/email-worker", "healthcheck"],
-		"termination_grace_seconds": 60,
-		"strategy": "RollingUpdate",
+		"image": "python-workers",
+		"command": ["python", "-m", "limnopulse_workers.aws_iot_provisioning"],
+		"healthcheck": ["python", "-m", "limnopulse_workers.aws_iot_provisioning", "healthcheck"],
+		"termination_grace_seconds": 90,
+		"strategy": "Recreate",
 	}},
 	{"name": "telemetry-ingest", "workload": {
 		"kind": "Deployment",
@@ -199,7 +197,7 @@ without_document(index) := wrap(array.concat(
 
 alert_evaluator_index := 1
 
-email_worker_index := 2
+aws_iot_provisioning_index := 2
 
 telemetry_ingest_index := 3
 
@@ -232,8 +230,6 @@ overlay_images_with_identity_new_name(tag) := [{"name": sprintf("ghcr.io/viniclu
 enabled_alert_evaluator := json.patch(alert_evaluator, [{"op": "add", "path": "/spec/suspend", "value": false}])
 
 suspended_alert_evaluator := json.patch(alert_evaluator, [{"op": "add", "path": "/spec/suspend", "value": true}])
-
-scaled_email_worker(replicas) := json.patch(email_worker, [{"op": "add", "path": "/spec/replicas", "value": replicas}])
 
 stream_image := pinned_image("telemetry-stream")
 

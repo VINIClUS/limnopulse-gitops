@@ -83,3 +83,29 @@ deny contains msg if {
 	grace < role.workload.termination_grace_seconds
 	msg := sprintf("role %s needs terminationGracePeriodSeconds >= %v, found %v", [role.name, role.workload.termination_grace_seconds, grace])
 }
+
+credentials_projection(resource) := [projection |
+	some volume in object.get(pod_spec(resource), "volumes", [])
+	volume.name == "credentials"
+	secret := object.get(volume, "secret", {})
+	projection := {
+		"secretName": object.get(secret, "secretName", ""),
+		"items": {{"key": object.get(item, "key", ""), "path": object.get(item, "path", "")} |
+			some item in object.get(secret, "items", [])
+		},
+	}
+]
+
+deny contains msg if {
+	some role in roles_with_workload
+	role.name in go_roles
+	count(object.get(role, "credentials", [])) > 0
+	resource := workload_object(role.workload.kind, role.name)
+	expected := [{
+		"secretName": sprintf("%s-credentials", [role.name]),
+		"items": {{"key": name, "path": name} | some name in role.credentials},
+	}]
+	found := credentials_projection(resource)
+	found != expected
+	msg := sprintf("role %s must project credentials %v, found %v", [role.name, expected, found])
+}

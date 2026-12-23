@@ -31,8 +31,16 @@ spec:
           env:
             - name: AUTH_MODE
               value: cognito
-            - name: TELEGRAM_WEBHOOK_ENABLED
-              value: 'false'
+            - name: NOVU_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: api-env
+                  key: NOVU_SECRET_KEY
+            - name: NOVU_APPLICATION_IDENTIFIER
+              valueFrom:
+                secretKeyRef:
+                  name: api-env
+                  key: NOVU_APPLICATION_IDENTIFIER
             - name: REDIS_URL
               value: redis://redis:6379/0
             - name: FORWARDED_ALLOW_IPS
@@ -76,8 +84,8 @@ spec:
             failureThreshold: 6
           resources:
             requests:
-              cpu: 100m
-              memory: 512Mi
+              cpu: 50m
+              memory: 256Mi
             limits:
               cpu: 500m
               memory: 512Mi
