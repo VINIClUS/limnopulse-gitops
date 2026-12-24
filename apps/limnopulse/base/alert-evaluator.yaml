@@ -41,15 +41,15 @@ spec:
                 - name: CREDENTIALS_DIRECTORY
                   value: /run/credentials
                 - name: ALERT_EVALUATOR_EXPECTED_SAMPLE_INTERVAL
-                  value: 10s
+                  value: 5m
                 - name: ALERT_EVALUATOR_MIN_COVERAGE_RATIO
-                  value: '0.8'
+                  value: '0.6'
                 - name: ALERT_EVALUATOR_MIN_POINTS
-                  value: '3'
+                  value: '2'
                 - name: ALERT_EVALUATOR_ALLOWED_LATENESS
                   value: 15s
                 - name: ALERT_EVALUATOR_MAX_SAMPLE_AGE
-                  value: 30s
+                  value: 11m
               envFrom:
                 - configMapRef:
                     name: limnopulse-settings
