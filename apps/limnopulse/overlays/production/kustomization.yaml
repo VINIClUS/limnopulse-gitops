@@ -37,6 +37,8 @@ replicas:
 - count: 1
   name: aws-iot-provisioning
 - count: 1
+  name: billing-worker
+- count: 1
   name: redis
 - count: 1
   name: influxdb

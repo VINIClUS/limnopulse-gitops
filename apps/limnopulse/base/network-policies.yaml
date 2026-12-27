@@ -214,6 +214,7 @@ spec:
           - api
           - telemetry-stream
           - aws-iot-provisioning
+          - billing-worker
           - alert-evaluator
           - notification-relay
   policyTypes:

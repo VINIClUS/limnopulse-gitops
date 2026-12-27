@@ -10,6 +10,7 @@ resources:
   - alert-evaluator.yaml
   - api.yaml
   - aws-iot-provisioning.yaml
+  - billing-worker.yaml
   - external-secrets.yaml
   - influxdb.yaml
   - network-policies.yaml
@@ -24,6 +25,7 @@ configMapGenerator:
     literals:
       - APP_ENV=prod
       - AWS_REGION=us-east-2
+      - BILLING_ENFORCEMENT=audit
       - INFLUXDB_URL=http://influxdb:8086
       - INFLUXDB_ORG=limnopulse
       - INFLUXDB_BUCKET_RAW=limnopulse_raw
