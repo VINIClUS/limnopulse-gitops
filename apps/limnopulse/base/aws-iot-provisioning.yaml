@@ -44,9 +44,9 @@ spec:
                 - -m
                 - limnopulse_workers.aws_iot_provisioning
                 - healthcheck
-            periodSeconds: 5
-            timeoutSeconds: 5
-            failureThreshold: 6
+            periodSeconds: 10
+            timeoutSeconds: 20
+            failureThreshold: 12
           livenessProbe:
             exec: *id001
             periodSeconds: 15
@@ -55,7 +55,7 @@ spec:
           resources:
             requests:
               cpu: 50m
-              memory: 256Mi
+              memory: 160Mi
             limits:
               cpu: 500m
               memory: 256Mi
