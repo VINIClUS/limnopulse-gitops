@@ -7,26 +7,26 @@ components:
 - ../../components/notification-relay-secrets
 - ../../components/worker-monitor-secrets
 images:
-- digest: sha256:ca346a4a60a356f808fd3d946142fdfb1c0575656204241385b6514b5d2b6380
+- digest: sha256:c8c22b0a40a8a5d6913dfcc1ff2ada739fd7ee7272971d491df7276c68264100
   name: ghcr.io/viniclus/limnopulse/api
   newName: ghcr.io/viniclus/limnopulse/api
-  newTag: main-0352a43d18ced5cf74055852e873b13565233106
-- digest: sha256:0d89841c29be76bfd767dc39139be15f68a2eebba601f261ccdfc4c24032d2cd
+  newTag: main-4e519665215955876e24d3030349be687a890fe2
+- digest: sha256:c3cb59d6073112d8aee0524f8224bf6bd8ca09bb044358a9e3b301eb3fd40ce5
   name: ghcr.io/viniclus/limnopulse/frontend
   newName: ghcr.io/viniclus/limnopulse/frontend
-  newTag: main-0352a43d18ced5cf74055852e873b13565233106
-- digest: sha256:463cd4776f9aebef14c37adf33453d733af0ca8d02c883b16b2cf2f49fa0cd86
+  newTag: main-4e519665215955876e24d3030349be687a890fe2
+- digest: sha256:1e8cfec629486ce8c1cb0bc7fcb8abe746782d7cb1b83347f6ce8343b7d1b9f5
   name: ghcr.io/viniclus/limnopulse/go-workers
   newName: ghcr.io/viniclus/limnopulse/go-workers
-  newTag: main-0352a43d18ced5cf74055852e873b13565233106
-- digest: sha256:3e46abcf83dd4f291b18e458745e0512da52ca34c0f76ad23fd59f56e99ae3b3
+  newTag: main-4e519665215955876e24d3030349be687a890fe2
+- digest: sha256:02f64156f93f33fc5fecd77d4c8778d198b389cec0b36a7cce146545cc785b96
   name: ghcr.io/viniclus/limnopulse/python-workers
   newName: ghcr.io/viniclus/limnopulse/python-workers
-  newTag: main-0352a43d18ced5cf74055852e873b13565233106
-- digest: sha256:6dfeb2ea1619e4dafa38f355839c15079052cec786b560dad269d9a209078a10
+  newTag: main-4e519665215955876e24d3030349be687a890fe2
+- digest: sha256:7822f18d80f57b82e1378bf7bb160ec6436d03f35406740a7054b3f0639c82a1
   name: ghcr.io/viniclus/limnopulse/telemetry-stream
   newName: ghcr.io/viniclus/limnopulse/telemetry-stream
-  newTag: main-0352a43d18ced5cf74055852e873b13565233106
+  newTag: main-4e519665215955876e24d3030349be687a890fe2
 replicas:
 - count: 1
   name: api
